@@ -30,7 +30,7 @@ st.markdown("""<style>
 .aa strong{font-size:1.8rem;display:block;overflow-wrap:anywhere}.aa span{font-size:0.94rem}
 [data-testid="stSidebar"] h2{color:#248ca1}
 </style>""",unsafe_allow_html=True)
-st.markdown('<div class="hero"><div class="seal" role="img" aria-label="Swami Ramanand Teerth Marathwada University logo"></div><div class="aa-main"><div class="aa-school">SRTM UNIVERSITY, NANDED &nbsp; / &nbsp; SCHOOL OF MATHEMATICAL SCIENCES + IQAC</div><div class="aa-title">Anant Analytics &nbsp;<span>3.0</span></div><div class="aa-tag">Explore data &nbsp; · &nbsp; Test a question &nbsp; · &nbsp; Visualise mathematics</div></div><div class="aa-credit"><div class="aa-school">DEVELOPED BY</div><strong>Dr. B. Surendranath Reddy</strong></div></div>',unsafe_allow_html=True)
+st.markdown('<div class="hero"><div class="seal" role="img" aria-label="Swami Ramanand Teerth Marathwada University logo"></div><div class="aa-main"><div class="aa-school">SRTM UNIVERSITY, NANDED &nbsp; / &nbsp; SCHOOL OF MATHEMATICAL SCIENCES + IQAC</div><div class="aa-title">Anant Analytics &nbsp;<span>3.1</span></div><div class="aa-tag">Explore data &nbsp; · &nbsp; Test a question &nbsp; · &nbsp; Visualise mathematics</div></div><div class="aa-credit"><div class="aa-school">DEVELOPED BY</div><strong>Dr. B. Surendranath Reddy</strong></div></div>',unsafe_allow_html=True)
 st.sidebar.header("Anant Analytics")
 mode=st.sidebar.radio('Workspace',['Dashboard','Ask your data','Survey & frequency','2D & 3D charts','Statistical tests','Data & reports','Maths lab','Graph theory'])
 palettes={'Ocean & coral':['#1460CC','#00877C','#D95532','#7952C8','#C58A08','#008AAF','#BD4684'],
@@ -461,7 +461,9 @@ def ask_examples(d,nums,labels,w,choices):
             examples+=['Correlation between '+x+' and '+nums[1],'Scatter plot of '+x+' and '+nums[1]]
         if len(nums)>2: examples+=['3D scatter of '+', '.join(nums[:3])]
     if not w and len(labels)>1 and d[labels[1]].nunique()<=50: examples+=['Cross tab of '+labels[0]+' and '+labels[1]]
-    return examples+['How many missing values?','Summarise my data']
+    if any('district' in normal(k).split() for k in labels):
+        examples=['From which district maximum registrations?', 'Top 3 districts by registrations']+examples
+    return examples+['How many missing values?' ,'Summarise my data']
 
 def ensure(condition,msg):
     if not condition:raise ValueError(msg)
@@ -472,6 +474,14 @@ def answer(d,question,nums,labels,w=None,choices=False,base=0):
     def has(pattern):return bool(re.search(r'\b(?:'+pattern+r')\b',q))
     ensure(not has('predict|forecast|cause|causal|why|significant|significance|confidence|anova|hypothesis|impact|effect|prove|regression|t test|chi square|p value|spearman|kendall|likelihood|probability|odds'),
            'This question needs a specific model or study design. Use Statistical tests for inference. For a descriptive answer try Correlation between X and Y.')
+    # Interpret everyday registration and category-ranking questions.
+    q=re.sub(r'\b(i want to know|i would like to know|can you tell me|could you tell me|please tell me|let me know|tell me|please show me)\b',' ',q)
+    q=re.sub(r'\bwhere (?:did|do|are|were) (?:the )?(?:most|maximum) (?:registrations|participants|people) (?:come |came )?from\b','which district has most registrations',q) if any(normal(k)=='district' for k in labels) and not any(normal(k) in ['city','state','country','region'] for k in labels) else q
+    q=re.sub(r'\b(district|department|institution|college|subject|discipline|city|state|programme|program|category|role|gender|branch|group) ?wise\b',r'by \1',q)
+    q=' '.join(q.split())
+    if has('districts?|dist'):
+        ensure(any(re.search(r'\b(districts?|dist)\b',normal(k)) for k in labels),
+            'This sheet has no District field. In Workshop_97_Districts.xlsx choose Districts in the Sheet menu. The original demo workbook omitted districts.')
     # Numeric conditions are intentionally limited to one simple comparison.
     comparison=re.fullmatch(r'(?i)\s*(?:how many|count|what percentage of)\s+(?:(?:students|records|participants|rows|observations)\s+)?(?:(?:with|have|has|had|scored|where)\s+)?(.+?)\s*(at least|at most|above|below|greater than|less than|more than|>=|<=|>|<|=)\s*(-?\d+(?:\.\d+)?)%?\s*[?]?\s*',question)
     if comparison:
@@ -501,6 +511,7 @@ def answer(d,question,nums,labels,w=None,choices=False,base=0):
             if len(word)>2 and word not in ('percent','number','average','count','total','group','date','selected','of','the','and','hours'):
                 alias(word,k)
     for k in labels:
+        if normal(k)=='dist':alias('district',k)
         if normal(k)=='role':
             for v in ['participant category','participant type']:alias(v,k)
         if normal(k)=='topic':alias('training topic',k)
@@ -538,7 +549,7 @@ def answer(d,question,nums,labels,w=None,choices=False,base=0):
                 remaining=re.sub(r'(?<!\w)'+re.escape(term)+r'(?!\w)',' ',remaining)
     top=re.search(r'\btop (\d+)\b',q)
     if top:remaining=re.sub(r'\btop \d+\b',' ',remaining)
-    allowed=set(('which who got chosen chose option level levels training there now please how many what is are was were there do does did we have has had show me please give tell get list draw create prepare generate display make plot find calculate report analyse analyze compare comparison comparative provide can you i want a an of the in to for on and vs versus between by across per each grouped group with from my this our all total number participant participants people respondents respondent student students registered attending attended workshop records record observations rows entries sample data dataset percentage percent share proportion percentages frequency frequencies breakdown distribution counts count split categories category ratio different unique distinct average mean median sum minimum maximum min max highest lowest largest smallest most least popular preferred requested preference demanded demand selected top rank ranking more most common options choices bar bars horizontal vertical column pie doughnut donut chart graph charts visualization visualisation scatter 3d correlation pearson relationship related histogram cross tab crosstab table contingency standard deviation sd variance mode value values').split())
+    allowed=set(('which from registration registrations registrants enrolments enrollments applications applicants maximum minimum max min fewest highest leading largest biggest majority came come received receives receiving registered register sent contributed contributes recorded seen seen belonging belong belongs coming getting get got did does was made done taken place arranged order sorted descending ascending list wise districtwise had did us our us tell would like know to with there how who got chosen chose option level levels training there now please how many what is are was were there do does did we have has had show me please give tell get list draw create prepare generate display make plot find calculate report analyse analyze compare comparison comparative provide can you i want a an of the in to for on and vs versus between by across per each grouped group with from my this our all total number participant participants people respondents respondent student students registered attending attended workshop records record observations rows entries sample data dataset percentage percent share proportion percentages frequency frequencies breakdown distribution counts count split categories category ratio different unique distinct average mean median sum minimum maximum min max highest lowest largest smallest most least popular preferred requested preference demanded demand selected top rank ranking more most common options choices bar bars horizontal vertical column pie doughnut donut chart graph charts visualization visualisation scatter 3d correlation pearson relationship related histogram cross tab crosstab table contingency standard deviation sd variance mode value values').split())
     unknown=[t for t in remaining.split() if t not in allowed]
     ensure(not unknown,'I could not match “'+' '.join(unknown[:6])+'”. Try the exact column or category name, or one of the examples. Use the sidebar for filters.')
     if has('cross tab|crosstab|contingency') or len(groups)==2:
@@ -560,6 +571,9 @@ def answer(d,question,nums,labels,w=None,choices=False,base=0):
     if has('histogram'):
         ensure(len(measures)==1 and not groups and not w,'Specify one numeric measure for a histogram.')
         x=measures[0];return (x+' • histogram',f'{d[x].count()} valid observations.',summary(d,[x]),('hist',d[x].dropna()))
+    if not measures:
+        q=re.sub(r'\b(maximum|max|biggest|leading|majority)\b','highest',q)
+        q=re.sub(r'\b(minimum|min|fewest)\b','lowest',q)
     if not groups and not measures and w and has('how many|number|total|count') and not has('by|chart|percent|percentage|share|compare|highest|lowest|most|least|top'):
         if choices:
             ensure(base>0,'Enter the respondent base above. Summing choices would double-count people.')
@@ -596,6 +610,12 @@ def answer(d,question,nums,labels,w=None,choices=False,base=0):
             ensure(w and len(labels)==1,'Specify a category column such as Role or Department.')
             groups=labels[:]
         g=(groups or measures)[0]
+        if normal(g) in ['district','districts','dist','name of district','name of the district']:
+            # Whitespace and letter-case only. Never infer a district from identity or address.
+            d=d.copy()
+            v0=d[g].astype('string').str.strip().str.replace(r'\s+',' ',regex=True).str.rstrip('.').replace('',pd.NA)
+            spellings={a.casefold():a for a in reversed(v0.dropna().tolist())}
+            d[g]=v0.map(lambda a:spellings[a.casefold()] if isinstance(a,str) else 'Not supplied')
         v=counts(d,g,w)
         ensure(len(v) and float(v.sum())>0,'No usable category counts.')
         if choices:
@@ -604,13 +624,20 @@ def answer(d,question,nums,labels,w=None,choices=False,base=0):
             denom=base
             detail=f'{int(v.sum())} selections. '+(f'Base = {base} respondents. ' if base else 'Respondent base unspecified. ')
         else:
-            denom=v.sum();detail=f'Base = {int(denom)} across nonblank categories. '
+            denom=v.sum();detail=f'Base = {int(denom)} across included categories. '
         title='Count by '+g
+        if normal(g) in ['district','districts','dist','name of district','name of the district']:
+            title='Registrations by district'
+            unknown=v.index.to_series().map(lambda x:normal(x) in ['not supplied','unknown','not reported','unspecified'] or normal(x).endswith(' unverified'))
+            if unknown.any() and not levels and not has('pie|donut|doughnut'):
+                detail+='Outside ranking: '+', '.join(str(k)+' = '+str(int(n)) for k,n in v[unknown].items())+'. '
+                v=v[~unknown]
+                ensure(len(v)>0,'No confirmed district labels in this selection.')
         if levels:
             v=v[v.index.isin(levels[g])]
             ensure(len(v),'Category not found.')
     ensure(not (has('pie|donut|doughnut') and (choices or levels or aggs or top)),'Pie charts require a complete set of mutually exclusive categories. Try a bar chart.')
-    ascending=has('least|lowest|smallest')
+    ascending=has('least|lowest|smallest|ascending') and not has('highest|most|largest')
     v=v.sort_values(ascending=ascending,kind='stable')
     best=v.iloc[0]
     nbest=int((v==best).sum())
@@ -625,6 +652,9 @@ def answer(d,question,nums,labels,w=None,choices=False,base=0):
     label='Lowest' if ascending else 'Highest'
     if levels and len(v)==1:label='Selected'
     msg=f'{label} • {v.index[0]} = {best:,.5g}{suffix}. '
+    if title=='Registrations by district' and not choices:
+        msg=f'{v.index[0]} — {int(best)} of {int(denom)} registrations{suffix}. '
+        if not levels:msg+=('Lowest' if ascending else 'Highest')+' district count. '
     if nbest>1:msg+=f'{nbest} categories tie. '
     if limit<len(d) and top:detail+='Top rows only. '
     style='Pie' if has('pie') else 'Doughnut' if has('doughnut|donut') else 'Vertical bars' if has('vertical') else 'Horizontal bars'
@@ -633,6 +663,8 @@ def answer(d,question,nums,labels,w=None,choices=False,base=0):
 
 def ask_ui(d,nums,labels,w):
     st.caption('English questions • one worksheet at a time • calculated on the app server • no external AI key')
+    if 'District' in d and 'Registrations' in d:
+        st.caption('District totals • questions use the current sheet. Unverified and missing entries count towards the overall base but are excluded from district rankings.')
     st.caption('Available columns • '+'  |  '.join(map(str,d.columns)))
     choices=False;base=0
     if w:
@@ -651,9 +683,16 @@ def ask_ui(d,nums,labels,w):
     question=st.text_input('Ask about the current selection',key=key,max_chars=250,placeholder='Use a column name, then press Enter')
     st.caption('Use Filter rows for subsets. Questions are independent. Read the interpreted calculation before using the result.')
     if not question:return
+    if w and 'District' in d and normal(w)=='registrations' and normal(question) in ('how many registrations','total registrations','how many registrations are there','how many participants','how many participants are there'):
+        st.info(f'{int(d[w].sum())} registrations in the current selection.');return
     try:title,msg,t,chart=answer(d,question,nums,labels,w,choices,base)
     except ValueError as err:
-        st.warning(str(err));return
+        st.warning(str(err))
+        if labels:
+            st.caption('Or build a question below with the fields in this sheet.')
+            col=st.selectbox('Count by',labels,key='guide_'+scope)
+            st.button('Show counts by '+col,on_click=put,args=('Show a bar chart by '+col,))
+        return
     st.subheader(title)
     st.info(msg)
     if chart:
@@ -700,7 +739,7 @@ def data():
     labels=[k for k in d if k not in nums and d[k].count()>0]
     need(nums or labels,'This sheet has no usable observations.')
     datafields=labels+nums
-    weight=[k for k in nums if k.lower().strip() in ('count','participants','frequency','total count','number of participants','respondents','number of respondents','frequency count','freq')]
+    weight=[k for k in nums if k.lower().strip() in ('count','participants','frequency','total count','registrations','registration count','number of registrations','number of participants','respondents','number of respondents','frequency count','freq')]
     guess=bool(weight and labels and len(d.columns)==2)
     layout=st.sidebar.selectbox('Data layout',['One row per record','Category totals'],index=int(guess))
     totals=layout=='Category totals'
